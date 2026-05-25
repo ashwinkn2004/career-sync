@@ -1,0 +1,68 @@
+{
+  "manifest_version": 3,
+  "name": "CareerSync",
+  "short_name": "CareerSync",
+  "description": "AI-powered job analyzer: ATS match, cold email generator, interview prep — across LinkedIn, Indeed, Naukri, Internshala & Wellfound.",
+  "version": "1.0.0",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "index.html",
+    "default_title": "CareerSync",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background/service_worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://www.linkedin.com/jobs/*",
+        "*://linkedin.com/jobs/*",
+        "*://www.indeed.com/viewjob*",
+        "*://indeed.com/viewjob*",
+        "*://www.naukri.com/*",
+        "*://naukri.com/*",
+        "*://internshala.com/internship/*",
+        "*://internshala.com/jobs/*",
+        "*://www.wellfound.com/jobs/*",
+        "*://wellfound.com/jobs/*"
+      ],
+      "js": ["content/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://www.linkedin.com/*",
+    "https://linkedin.com/*",
+    "https://www.indeed.com/*",
+    "https://indeed.com/*",
+    "https://www.naukri.com/*",
+    "https://naukri.com/*",
+    "https://internshala.com/*",
+    "https://www.wellfound.com/*",
+    "https://wellfound.com/*",
+    "http://localhost:8000/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["icons/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

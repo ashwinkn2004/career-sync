@@ -1,0 +1,35 @@
+# Environments
+.env
+backend/.env
+.venv/
+venv/
+ENV/
+
+# Python cache and byte-code
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node.js dependencies and builds
+node_modules/
+extension/node_modules/
+dist/
+extension/dist/
+.eslintcache
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor configurations
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
