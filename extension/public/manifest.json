@@ -28,8 +28,8 @@
       "matches": [
         "*://www.linkedin.com/jobs/*",
         "*://linkedin.com/jobs/*",
-        "*://www.indeed.com/viewjob*",
-        "*://indeed.com/viewjob*",
+        "*://www.indeed.com/*",
+        "*://indeed.com/*",
         "*://www.naukri.com/*",
         "*://naukri.com/*",
         "*://internshala.com/internship/*",

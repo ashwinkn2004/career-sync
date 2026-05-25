@@ -20,7 +20,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       // Check if we're on a supported job board
       const supported =
         url.includes("linkedin.com/jobs") ||
-        url.includes("indeed.com/viewjob") ||
+        url.includes("indeed.com") ||
         url.includes("naukri.com") ||
         url.includes("internshala.com/internship") ||
         url.includes("internshala.com/jobs") ||

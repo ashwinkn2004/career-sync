@@ -9,6 +9,9 @@ class EmailRequest(BaseModel):
     resume_text: str
     job_description: str
     recruiter_name: str = "Hiring Manager"
+    company_name: str = None
+    job_title: str = None
+    platform: str = None
 
 
 @router.post("")
@@ -28,6 +31,9 @@ async def generate_cold_email(request: EmailRequest):
             resume_text=request.resume_text,
             jd_text=request.job_description,
             recruiter_name=request.recruiter_name or "Hiring Manager",
+            company_name=request.company_name,
+            job_title=request.job_title,
+            platform=request.platform,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Email generation failed: {str(e)}")

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Header from './components/Header';
 import JobCard from './components/JobCard';
 import ResumeUpload from './components/ResumeUpload';
@@ -10,6 +10,7 @@ import EmailPanel from './components/EmailPanel';
 import HistoryTab from './components/HistoryTab';
 import { useJobData } from './hooks/useAnalysis';
 import { useAnalysis } from './hooks/useAnalysis';
+import { fileToBase64, base64ToFile } from './utils/file';
 
 const TABS = [
   { id: 'analyze', label: 'Analyze', icon: '🎯' },
@@ -29,17 +30,69 @@ export default function App() {
     analyze, generateEmail,
   } = useAnalysis();
 
+  // Load cached resume from storage on mount
+  useEffect(() => {
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+      chrome.storage.local.get(['cached_resume'], (result) => {
+        if (result.cached_resume) {
+          const { name, type, base64 } = result.cached_resume;
+          try {
+            const file = base64ToFile(base64, name, type);
+            setResumeFile(file);
+          } catch (e) {
+            console.error('Failed to load cached resume:', e);
+          }
+        }
+      });
+    }
+  }, []);
+
+  const handleResumeChange = async (file) => {
+    setResumeFile(file);
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+      if (file) {
+        try {
+          const base64 = await fileToBase64(file);
+          chrome.storage.local.set({
+            cached_resume: {
+              name: file.name,
+              type: file.type,
+              base64: base64
+            }
+          });
+        } catch (e) {
+          console.error('Failed to cache resume:', e);
+        }
+      } else {
+        chrome.storage.local.remove(['cached_resume']);
+      }
+    }
+  };
+
   const platform = jobData?.platform || 'Unknown';
 
   const handleAnalyze = () => {
     if (!resumeFile) { alert('Please upload your resume first.'); return; }
     if (!jobData?.description) { alert('Job description not found. Make sure you are on a supported job page.'); return; }
-    analyze(resumeFile, jobData.description);
+    analyze(
+      resumeFile,
+      jobData.description,
+      jobData.company,
+      jobData.title,
+      jobData.platform
+    );
   };
 
   const handleGenerateEmail = (recruiterName) => {
     if (!analysis?.resume_text) { alert('Please run analysis first.'); return; }
-    generateEmail(analysis.resume_text, jobData.description, recruiterName);
+    generateEmail(
+      analysis.resume_text,
+      jobData.description,
+      recruiterName,
+      jobData.company,
+      jobData.title,
+      jobData.platform
+    );
   };
 
   return (
@@ -73,7 +126,7 @@ export default function App() {
             {!jobError && (
               <>
                 <div className="card-title" style={{ marginBottom: 5 }}>📄 Your Resume</div>
-                <ResumeUpload file={resumeFile} onFile={setResumeFile} />
+                <ResumeUpload file={resumeFile} onFile={handleResumeChange} />
 
                 <button
                   className="btn btn-primary"
@@ -140,6 +193,16 @@ export default function App() {
         {/* ── HISTORY TAB ── */}
         {activeTab === 'history' && <HistoryTab />}
       </div>
+
+      <footer className="footer">
+        © {new Date().getFullYear()} CareerSync · Made with ❤️ by{' '}
+        <a href="https://github.com/ashwinkn" target="_blank" rel="noreferrer">
+          ashwinkn
+        </a>{' '}
+        (<a href="https://github.com/ashwinkn2004" target="_blank" rel="noreferrer">
+          ashwinkn2004
+        </a>)
+      </footer>
     </div>
   );
 }

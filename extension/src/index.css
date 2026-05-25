@@ -737,3 +737,74 @@ body {
 }
 
 .fade-in { animation: fadeIn 0.3s ease forwards; }
+
+/* ====================================================
+   Footer & Email Finder
+   ==================================================== */
+.footer {
+  text-align: center;
+  padding: 8px 12px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 9.5px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.footer a {
+  color: var(--primary-light);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.footer a:hover {
+  color: var(--accent);
+}
+
+.email-badge-scraped {
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid rgba(0, 230, 118, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 3px 6px;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  transition: all 0.2s ease;
+  font-family: var(--font-body);
+}
+
+.email-badge-scraped:hover {
+  background: rgba(0, 230, 118, 0.2);
+  border-color: var(--success);
+}
+
+.email-badge {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 3px 6px;
+  font-size: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  transition: all 0.2s ease;
+  font-family: var(--font-body);
+}
+
+.email-badge:hover {
+  background: var(--primary-glow);
+  border-color: var(--primary);
+}
+
+.email-badge.copied {
+  background: var(--success-bg);
+  color: var(--success);
+  border-color: var(--success);
+}

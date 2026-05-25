@@ -60,7 +60,7 @@ export function useAnalysis() {
   const [analysisError, setAnalysisError] = useState(null);
   const [emailError, setEmailError] = useState(null);
 
-  const analyze = useCallback(async (resumeFile, jobDescription) => {
+  const analyze = useCallback(async (resumeFile, jobDescription, company, title, platform) => {
     setLoadingAnalysis(true);
     setAnalysisError(null);
     setAnalysis(null);
@@ -84,7 +84,7 @@ export function useAnalysis() {
       setAnalysis(data);
 
       // Save to history
-      saveToHistory(data, jobDescription);
+      saveToHistory(data, jobDescription, company, title, platform);
     } catch (e) {
       setAnalysisError(e.message || 'Analysis failed. Make sure the backend is running.');
     } finally {
@@ -92,7 +92,7 @@ export function useAnalysis() {
     }
   }, []);
 
-  const generateEmail = useCallback(async (resumeText, jobDescription, recruiterName) => {
+  const generateEmail = useCallback(async (resumeText, jobDescription, recruiterName, companyName, jobTitle, platform) => {
     setLoadingEmail(true);
     setEmailError(null);
     setEmailData(null);
@@ -105,6 +105,9 @@ export function useAnalysis() {
           resume_text: resumeText,
           job_description: jobDescription,
           recruiter_name: recruiterName || 'Hiring Manager',
+          company_name: companyName || '',
+          job_title: jobTitle || '',
+          platform: platform || '',
         }),
       });
 
@@ -130,7 +133,7 @@ export function useAnalysis() {
   };
 }
 
-function saveToHistory(analysis, jobDescription) {
+function saveToHistory(analysis, jobDescription, company, title, platform) {
   if (typeof chrome === 'undefined' || !chrome.storage) return;
 
   const key = 'careersync_history';
@@ -140,9 +143,9 @@ function saveToHistory(analysis, jobDescription) {
       id: Date.now(),
       date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
       match_score: analysis.match_score,
-      title: analysis.job_title || 'Job',
-      company: analysis.company || '',
-      platform: analysis.platform || '',
+      title: title || 'Job Title',
+      company: company || 'Company',
+      platform: platform || 'Web',
       jd_snippet: jobDescription.substring(0, 100),
     };
     const updated = [entry, ...history].slice(0, 20); // keep last 20
