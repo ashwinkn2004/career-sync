@@ -17,9 +17,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const tabId = tab.id;
       const url = tab.url || "";
 
-      // Check if we're on a supported job board
+      // Check if we're on a supported job board. LinkedIn has several SPA
+      // routes that can contain jobs or job-like posts.
       const supported =
-        url.includes("linkedin.com/jobs") ||
+        /https:\/\/([^/]+\.)?linkedin\.com\/(jobs|feed|posts|search\/results\/content|search\/results\/all)/.test(url) ||
         url.includes("indeed.com") ||
         url.includes("naukri.com") ||
         url.includes("internshala.com/internship") ||
@@ -40,6 +41,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
 
     return true; // Keep message channel open for async
+  }
+
+  if (message.type === "CLICK_LINKEDIN_APPLY") {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (!tabs || tabs.length === 0) {
+        sendResponse({ success: false, error: "No active tab found." });
+        return;
+      }
+
+      trySendApplyMessage(tabs[0].id, sendResponse, 0);
+    });
+
+    return true;
   }
 });
 
@@ -78,6 +92,42 @@ function trySendMessage(tabId, sendResponse, attempt) {
         setTimeout(() => {
           trySendMessage(tabId, sendResponse, 1);
         }, 800);
+      }
+    );
+  });
+}
+
+function trySendApplyMessage(tabId, sendResponse, attempt) {
+  chrome.tabs.sendMessage(tabId, { type: "CLICK_LINKEDIN_APPLY" }, (response) => {
+    const err = chrome.runtime.lastError;
+
+    if (!err && response) {
+      sendResponse(response);
+      return;
+    }
+
+    if (attempt >= 1) {
+      sendResponse({
+        success: false,
+        error: "Could not click LinkedIn Apply. Open the LinkedIn job tab and try again.",
+      });
+      return;
+    }
+
+    chrome.scripting.executeScript(
+      { target: { tabId }, files: ["content/content.js"] },
+      () => {
+        if (chrome.runtime.lastError) {
+          sendResponse({
+            success: false,
+            error: "Could not inject content script on this tab.",
+          });
+          return;
+        }
+
+        setTimeout(() => {
+          trySendApplyMessage(tabId, sendResponse, 1);
+        }, 300);
       }
     );
   });
