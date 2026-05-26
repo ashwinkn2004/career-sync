@@ -1,5 +1,8 @@
+# pyrefly: ignore [missing-import]
 from fastapi import APIRouter, HTTPException
+# pyrefly: ignore [missing-import]
 from pydantic import BaseModel
+from typing import Optional
 from services.gemini import generate_email
 
 router = APIRouter(prefix="/generate-email", tags=["Email"])
@@ -9,9 +12,9 @@ class EmailRequest(BaseModel):
     resume_text: str
     job_description: str
     recruiter_name: str = "Hiring Manager"
-    company_name: str = None
-    job_title: str = None
-    platform: str = None
+    company_name: Optional[str] = None
+    job_title: Optional[str] = None
+    platform: Optional[str] = None
 
 
 @router.post("")

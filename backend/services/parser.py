@@ -1,5 +1,7 @@
 import io
+# pyrefly: ignore [missing-import]
 from pypdf import PdfReader
+# pyrefly: ignore [missing-import]
 from docx import Document
 
 
