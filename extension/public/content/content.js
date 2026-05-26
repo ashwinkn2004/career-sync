@@ -62,6 +62,18 @@
     return "";
   }
 
+  /** Strip rating numbers and review counts appended to company names
+   *  e.g. "DigitalFlake Solutions4.09 Reviews" → "DigitalFlake Solutions" */
+  function cleanCompanyName(raw) {
+    if (!raw) return raw;
+    // Remove patterns like "4.09 Reviews", "4.0 Reviews", "3 Reviews", "100+ Reviews" etc.
+    return raw
+      .replace(/\s*\d+(\.\d+)?\+?\s*reviews?/gi, "")
+      // Also strip trailing isolated numbers like "4.09" or "4.0" at the end
+      .replace(/\s*\d+\.\d+\s*$/, "")
+      .trim();
+  }
+
   /** JSON-LD metadata extractor as a general fallback */
   function getJsonLdJobData() {
     const scripts = document.querySelectorAll('script[type="application/ld+json"]');
@@ -118,7 +130,164 @@
   }
 
   // ── LinkedIn ─────────────────────────────────────────────────────────────────
+
+  /** Detect if we are on a LinkedIn feed/post search page rather than a job listing */
+  function isLinkedInPostPage() {
+    const path = window.location.pathname;
+    return (
+      path.includes("/search/results/content") ||
+      path.includes("/feed") ||
+      path.startsWith("/posts/") ||
+      (path.includes("/search/results/") && window.location.search.includes("keywords"))
+    );
+  }
+
+  /** Score a block of text for how likely it is to be a job posting.
+   *  Returns a numeric score — higher = more job-like. */
+  function scoreJobPost(text) {
+    const t = text.toLowerCase();
+    let score = 0;
+
+    // Strong job indicators — each worth 2 points
+    const strongSignals = [
+      "we're hiring", "we are hiring", "hiring now", "job opening", "job opportunity",
+      "internship opportunity", "open position", "apply now", "send your resume",
+      "send your cv", "dm me", "dm us", "share your resume", "interested candidates",
+      "responsibilities:", "requirements:", "qualifications:", "what you'll do",
+      "role:", "position:", "stipend:", "ctc:", "salary:", "compensation:",
+    ];
+    strongSignals.forEach(kw => { if (t.includes(kw)) score += 2; });
+
+    // General job keywords — each worth 1 point
+    const generalSignals = [
+      "hiring", "looking for", "seeking", "internship", "intern", "full-time",
+      "part-time", "remote", "hybrid", "onsite", "apply", "engineer", "developer",
+      "designer", "analyst", "manager", "fresher", "graduate", "experience",
+      "skills", "flutter", "react", "node", "python", "java", "android", "ios",
+      "backend", "frontend", "fullstack", "devops", "data", "ml", "ai",
+      "duration:", "type:", "location:", "contact:", "email:",
+    ];
+    generalSignals.forEach(kw => { if (t.includes(kw)) score += 1; });
+
+    // Structural bonus: posts with labelled fields like "Role: X\nType: Y\n" are very likely job posts
+    const labelCount = (t.match(/\b(role|type|duration|stipend|location|mode|skills?|contact|apply)\s*:/gi) || []).length;
+    score += labelCount * 2;
+
+    // Email present in post → strong signal
+    if (/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(text)) score += 3;
+
+    // Penalise if it looks like a general post (news, opinion, etc.)
+    const nonJobSignals = ["congratulations", "happy to share", "excited to announce my new", "thank you for", "great article"];
+    nonJobSignals.forEach(kw => { if (t.includes(kw)) score -= 2; });
+
+    return score;
+  }
+
+  /** Scrape job data from a LinkedIn post/feed/search page.
+   *  Scans ALL visible posts, scores each for job-relevance, and extracts
+   *  details from the highest-scoring post. */
+  function scrapeLinkedInPost() {
+    // ── Step 1: Collect all post containers ──────────────────────────────────────
+    // LinkedIn uses several different class names depending on context (feed, search, notifications)
+    const containerSelectors = [
+      // Search results page post containers (most common)
+      ".search-results__list .occludable-update",
+      ".search-results-container .occludable-update",
+      // Feed page post cards
+      ".occludable-update",
+      ".feed-shared-update-v2",
+      // Fallback: any element with a recognisable feed data-urn
+      '[data-urn*="activity"]',
+    ];
+
+    let allPostEls = [];
+    for (const sel of containerSelectors) {
+      try {
+        const found = Array.from(document.querySelectorAll(sel));
+        if (found.length > 0) { allPostEls = found; break; }
+      } catch (_) {}
+    }
+
+    // ── Step 2: Extract text from each post, score for job-relevance ──────────────
+    let bestText = "";
+    let bestScore = -Infinity;
+    let bestEl = null;
+
+    allPostEls.forEach(el => {
+      const text = (el.textContent || "").trim();
+      if (text.length < 60) return; // skip stubs
+      const score = scoreJobPost(text);
+      if (score > bestScore) {
+        bestScore = score;
+        bestText = text;
+        bestEl = el;
+      }
+    });
+
+    // Require a minimum score to avoid returning garbage from non-job pages
+    if (bestScore < 3 || !bestText) {
+      return { platform: "LinkedIn", title: "", company: "", location: "", description: "" };
+    }
+
+    const lines = bestText.split(/\n|\r/).map(l => l.trim()).filter(Boolean);
+
+    // ── Step 3: Parse title ───────────────────────────────────────────────────────
+    let title = "";
+    // First pass: explicit label patterns
+    for (const line of lines) {
+      const m = line.match(/^(?:role|position|job title|opening|hiring for|we(?:'re| are) hiring)[:\s]+(.+)/i);
+      if (m && m[1]) { title = m[1].trim(); break; }
+    }
+    // Second pass: line that IS the job title (short, contains a role keyword)
+    if (!title) {
+      for (const line of lines.slice(0, 15)) {
+        if (/\b(intern|engineer|developer|analyst|designer|manager|lead|associate|architect|consultant)\b/i.test(line) && line.length < 90) {
+          // Skip lines that are sentences (have multiple words before the role keyword)
+          if (line.split(" ").length <= 8) { title = line; break; }
+        }
+      }
+    }
+
+    // ── Step 4: Parse company ─────────────────────────────────────────────────────
+    let company = "";
+    for (const line of lines) {
+      const m = line.match(/^(?:company|organization|employer)[:\s]+(.+)/i)
+               || line.match(/^(.+?)\s+is\s+(?:looking|hiring|seeking)/i)
+               || line.match(/^(?:about|join)\s+(.+?)(?:\s*[!\-|]|$)/i);
+      if (m && m[1] && m[1].trim().length < 60) { company = m[1].trim(); break; }
+    }
+    // Fallback: grab company from post author's headline ("Founder at Acme Corp")
+    if (!company && bestEl) {
+      const actorEl = bestEl.querySelector(
+        ".update-components-actor__name, .feed-shared-actor__name, " +
+        ".update-components-actor__title span[aria-hidden='true'], " +
+        ".feed-shared-actor__sub-description"
+      );
+      if (actorEl) {
+        const actorText = (actorEl.textContent || "").trim();
+        const atMatch = actorText.match(/\bat\s+(.+)/i);
+        if (atMatch) company = atMatch[1].split(/[|\-•]/)[0].trim();
+      }
+    }
+
+    // ── Step 5: Parse location ────────────────────────────────────────────────────
+    let location = "";
+    for (const line of lines) {
+      if (/^(?:location|city|place|work mode|mode)[:\s]+/i.test(line)) {
+        location = line.replace(/^[^:]+:\s*/i, "").trim(); break;
+      }
+      if (/\b(remote|hybrid|onsite|on-site|bengaluru|bangalore|mumbai|delhi|pune|hyderabad|chennai|noida|gurugram|work from home|wfh)\b/i.test(line) && line.length < 60) {
+        location = line; break;
+      }
+    }
+
+    return { platform: "LinkedIn", title, company, location, description: bestText };
+  }
+
   function scrapeLinkedIn() {
+    // Route to post scraper if on a feed/search page
+    if (isLinkedInPostPage()) return scrapeLinkedInPost();
+
     // Title: check topcard elements first, then split-pane elements
     const title = getText(document, [
       ".job-details-jobs-unified-top-card__job-title h1",
@@ -220,13 +389,13 @@
         ".job-tittle h1",
         "h1",
       ]),
-      company: getText(document, [
+      company: cleanCompanyName(getText(document, [
         ".jd-header-comp-name a",
         ".comp-name a",
         ".comp-name",
         ".companyInfo a",
         '[class*="comp-name"]',
-      ]),
+      ])),
       location: getText(document, [
         ".loc-link",
         '[class*="loc-link"]',

@@ -1,15 +1,16 @@
-const PLATFORM_ICONS = {
-  LinkedIn: '💼',
-  Indeed: '🔍',
-  Naukri: '🇮🇳',
-  Internshala: '🎓',
-  Wellfound: '🚀',
-  Unknown: '🌐',
+const PLATFORM_LABELS = {
+  LinkedIn:    { icon: '💼', label: 'LinkedIn' },
+  Indeed:      { icon: '🔍', label: 'Indeed' },
+  Naukri:      { icon: '🇮🇳', label: 'Naukri' },
+  Internshala: { icon: '🎓', label: 'Internshala' },
+  Wellfound:   { icon: '🚀', label: 'Wellfound' },
+  Manual:      { icon: '📋', label: 'Manual' },
+  Unknown:     { icon: '🌐', label: 'Unknown' },
 };
 
 export default function Header({ platform }) {
-  const icon = PLATFORM_ICONS[platform] || '🌐';
-  const cls = platform ? platform.toLowerCase() : 'unknown';
+  const info = PLATFORM_LABELS[platform] || PLATFORM_LABELS.Unknown;
+  const cls = platform?.toLowerCase() || 'unknown';
 
   return (
     <div className="header">
@@ -18,8 +19,8 @@ export default function Header({ platform }) {
         <span className="header-title">CareerSync</span>
       </div>
       <div className={`platform-badge ${cls}`}>
-        <span>{icon}</span>
-        <span>{platform || 'No Page'}</span>
+        <span>{info.icon}</span>
+        <span>{info.label}</span>
       </div>
     </div>
   );

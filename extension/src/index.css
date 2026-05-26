@@ -145,12 +145,13 @@ body {
   border: 1px solid;
 }
 
-.platform-badge.linkedin { background: rgba(0,119,181,0.15); border-color: rgba(0,119,181,0.4); color: #4fa3d1; }
-.platform-badge.indeed { background: rgba(0,78,202,0.15); border-color: rgba(0,78,202,0.4); color: #6b9ef5; }
-.platform-badge.naukri { background: rgba(255,100,0,0.12); border-color: rgba(255,100,0,0.35); color: #ff8c42; }
+.platform-badge.linkedin    { background: rgba(0,119,181,0.15); border-color: rgba(0,119,181,0.4); color: #4fa3d1; }
+.platform-badge.indeed      { background: rgba(0,78,202,0.15); border-color: rgba(0,78,202,0.4); color: #6b9ef5; }
+.platform-badge.naukri      { background: rgba(255,100,0,0.12); border-color: rgba(255,100,0,0.35); color: #ff8c42; }
 .platform-badge.internshala { background: rgba(0,168,126,0.12); border-color: rgba(0,168,126,0.35); color: #00c896; }
-.platform-badge.wellfound { background: rgba(108,99,255,0.15); border-color: rgba(108,99,255,0.4); color: var(--primary-light); }
-.platform-badge.unknown { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); color: var(--text-secondary); }
+.platform-badge.wellfound   { background: rgba(108,99,255,0.15); border-color: rgba(108,99,255,0.4); color: var(--primary-light); }
+.platform-badge.manual      { background: rgba(0,212,255,0.10); border-color: rgba(0,212,255,0.3); color: var(--accent); }
+.platform-badge.unknown     { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); color: var(--text-secondary); }
 
 /* ====================================================
    Tab Navigation
@@ -240,37 +241,9 @@ body {
   margin-bottom: 2px;
 }
 
-.job-location {
-  font-size: 11px;
-  color: var(--text-secondary);
-  margin-bottom: 8px;
-}
 
-.job-description {
-  font-size: 11.5px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-  max-height: 70px;
-  overflow: hidden;
-  position: relative;
-}
 
-.job-description::after {
-  content: '';
-  position: absolute;
-  bottom: 0; left: 0; right: 0;
-  height: 24px;
-  background: linear-gradient(transparent, var(--bg-card));
-}
 
-.no-job-state {
-  text-align: center;
-  padding: 16px;
-}
-
-.no-job-state .icon { font-size: 28px; margin-bottom: 6px; }
-.no-job-state p { color: var(--text-secondary); font-size: 12px; }
-.no-job-state strong { color: var(--text-primary); }
 
 /* ====================================================
    Resume Upload

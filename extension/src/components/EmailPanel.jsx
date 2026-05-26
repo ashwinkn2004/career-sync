@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { openGmail } from '../utils/gmail';
 
-export default function EmailPanel({ emailData, loading, error, onGenerate, analysis, jobData }) {
+export default function EmailPanel({ emailData, loading, error, onGenerate, analysis, jobData, resumeFile }) {
   const [recruiterName, setRecruiterName] = useState('');
   const [emailBody, setEmailBody] = useState('');
   const [copied, setCopied] = useState(false);
+  const [recipientEmail, setRecipientEmail] = useState('');
 
   // Email Finder States
   const [showFinder, setShowFinder] = useState(false);
@@ -33,6 +34,13 @@ export default function EmailPanel({ emailData, loading, error, onGenerate, anal
     }
   }, [jobData?.company]);
 
+  // Pre-fill recipient email from scraped emails on page
+  useEffect(() => {
+    if (jobData?.scrapedEmails && jobData.scrapedEmails.length > 0) {
+      setRecipientEmail(jobData.scrapedEmails[0]);
+    }
+  }, [jobData?.scrapedEmails]);
+
   // Sync textarea when emailData arrives
   useEffect(() => {
     if (emailData && !loading) {
@@ -49,7 +57,18 @@ export default function EmailPanel({ emailData, loading, error, onGenerate, anal
 
   const handleGmail = () => {
     if (!emailData) return;
-    openGmail(emailData.subject, emailBody);
+    // Auto-download resume so it's ready to attach in Gmail
+    if (resumeFile) {
+      const url = URL.createObjectURL(resumeFile);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = resumeFile.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+    openGmail(emailData.subject, emailBody, recipientEmail);
   };
 
   const handleCopyEmail = (email) => {
@@ -233,6 +252,16 @@ export default function EmailPanel({ emailData, loading, error, onGenerate, anal
           {emailData && !loading && (
             <div className="fade-in">
               <div className="card">
+                {/* Recipient Email Field */}
+                <div className="input-label" style={{ marginBottom: 4 }}>📨 Send To (Recipient Email)</div>
+                <input
+                  className="recruiter-input"
+                  type="email"
+                  placeholder="e.g. hr@company.com"
+                  value={recipientEmail}
+                  onChange={(e) => setRecipientEmail(e.target.value)}
+                  style={{ marginBottom: 10 }}
+                />
                 <div className="email-subject">
                   <span>Subject: </span>{emailData.subject}
                 </div>
@@ -249,10 +278,18 @@ export default function EmailPanel({ emailData, loading, error, onGenerate, anal
                     📬 Open in Gmail
                   </button>
                 </div>
-                <div style={{ marginTop: 8, fontSize: 10, color: 'var(--text-secondary)', display: 'flex', gap: 4, alignItems: 'center', justifyContent: 'center', opacity: 0.8 }}>
-                  <span>⚠️</span>
-                  <span>Due to browser security, please attach your resume manually in Gmail.</span>
-                </div>
+                {resumeFile && (
+                  <div style={{ marginTop: 8, fontSize: 10, color: 'var(--success)', display: 'flex', gap: 4, alignItems: 'center', justifyContent: 'center' }}>
+                    <span>📎</span>
+                    <span>Clicking "Open in Gmail" will also download <strong>{resumeFile.name}</strong> — then attach it in Gmail.</span>
+                  </div>
+                )}
+                {!resumeFile && (
+                  <div style={{ marginTop: 8, fontSize: 10, color: 'var(--text-secondary)', display: 'flex', gap: 4, alignItems: 'center', justifyContent: 'center', opacity: 0.8 }}>
+                    <span>⚠️</span>
+                    <span>Please attach your resume manually in Gmail.</span>
+                  </div>
+                )}
               </div>
             </div>
           )}

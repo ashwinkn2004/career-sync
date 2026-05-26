@@ -8,6 +8,7 @@ import AnalysisReport from './components/AnalysisReport';
 import InterviewPrep from './components/InterviewPrep';
 import EmailPanel from './components/EmailPanel';
 import HistoryTab from './components/HistoryTab';
+import ManualJDInput from './components/ManualJDInput';
 import { useJobData } from './hooks/useAnalysis';
 import { useAnalysis } from './hooks/useAnalysis';
 import { fileToBase64, base64ToFile } from './utils/file';
@@ -21,8 +22,12 @@ const TABS = [
 export default function App() {
   const [activeTab, setActiveTab] = useState('analyze');
   const [resumeFile, setResumeFile] = useState(null);
+  const [manualJobData, setManualJobData] = useState(null);
 
   const { jobData, loading: jobLoading, error: jobError } = useJobData();
+
+  // Use manual data as override when site is unsupported
+  const effectiveJobData = manualJobData || jobData;
   const {
     analysis, emailData,
     loadingAnalysis, loadingEmail,
@@ -69,17 +74,17 @@ export default function App() {
     }
   };
 
-  const platform = jobData?.platform || 'Unknown';
+  const platform = effectiveJobData?.platform || 'Unknown';
 
   const handleAnalyze = () => {
     if (!resumeFile) { alert('Please upload your resume first.'); return; }
-    if (!jobData?.description) { alert('Job description not found. Make sure you are on a supported job page.'); return; }
+    if (!effectiveJobData?.description) { alert('Job description not found. Please paste it manually below.'); return; }
     analyze(
       resumeFile,
-      jobData.description,
-      jobData.company,
-      jobData.title,
-      jobData.platform
+      effectiveJobData.description,
+      effectiveJobData.company,
+      effectiveJobData.title,
+      effectiveJobData.platform
     );
   };
 
@@ -87,11 +92,11 @@ export default function App() {
     if (!analysis?.resume_text) { alert('Please run analysis first.'); return; }
     generateEmail(
       analysis.resume_text,
-      jobData.description,
+      effectiveJobData.description,
       recruiterName,
-      jobData.company,
-      jobData.title,
-      jobData.platform
+      effectiveJobData.company,
+      effectiveJobData.title,
+      effectiveJobData.platform
     );
   };
 
@@ -119,11 +124,35 @@ export default function App() {
         {/* ── ANALYZE TAB ── */}
         {activeTab === 'analyze' && (
           <div>
-            {/* Job Details */}
-            <JobCard jobData={jobData} loading={jobLoading} error={jobError} />
+            {/* Job Details — hide when error (manual form shows instead) or when manual data active */}
+            {!manualJobData && (jobLoading || jobData) && (
+              <JobCard jobData={jobData} loading={jobLoading} error={null} />
+            )}
 
-            {/* Resume Upload */}
-            {!jobError && (
+            {/* Manual JD input — shown when auto-detection failed and no manual data yet */}
+            {jobError && !manualJobData && (
+              <ManualJDInput onSubmit={setManualJobData} />
+            )}
+
+            {/* Manual JD active card */}
+            {manualJobData && (
+              <div className="card fade-in">
+                <div className="job-title">{manualJobData.title}</div>
+                {manualJobData.company && <div className="job-company">🏢 {manualJobData.company}</div>}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                  <span style={{ fontSize: 10, color: 'var(--text-muted)', background: 'var(--bg-card-hover)', padding: '2px 7px', borderRadius: 10 }}>📋 Manual Entry</span>
+                  <button
+                    onClick={() => setManualJobData(null)}
+                    style={{ fontSize: 10, color: 'var(--primary-light)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                  >
+                    ✏️ Change JD
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Resume Upload — shown when job data is available (auto or manual) */}
+            {(!!effectiveJobData && !jobLoading) && (
               <>
                 <div className="card-title" style={{ marginBottom: 5 }}>📄 Your Resume</div>
                 <ResumeUpload file={resumeFile} onFile={handleResumeChange} />
@@ -131,7 +160,7 @@ export default function App() {
                 <button
                   className="btn btn-primary"
                   onClick={handleAnalyze}
-                  disabled={loadingAnalysis || !resumeFile || jobLoading || !!jobError}
+                  disabled={loadingAnalysis || !resumeFile || jobLoading}
                   style={{ marginBottom: 12 }}
                 >
                   {loadingAnalysis ? '⏳ Analyzing...' : '🚀 Run ATS Analysis'}
@@ -186,7 +215,8 @@ export default function App() {
             error={emailError}
             onGenerate={handleGenerateEmail}
             analysis={analysis}
-            jobData={jobData}
+            jobData={effectiveJobData}
+            resumeFile={resumeFile}
           />
         )}
 
